@@ -63,6 +63,38 @@ npm run build
 | 告警推送 | `alert` | 告警推送 | 告警级别、告警内容、涉及设备 |
 | 巡检汇总 | `bundle` | 巡检汇总 | 汇总日期、覆盖区域、完成率 |
 
+## 凭据交换（工具柜离线归还）
+
+工具柜旁没有网络时，借用人与库管各自的离线签字无法在原有的通用记录里合成可核销的归还凭据。
+新增独立的「凭据交换」功能，入口在左侧导航 **凭据交换**（路由 `/credential`），
+每张工具票的交接详情页为 `/credential/ticket/:ticketId`（两部手机可按同一票号重新打开，
+查看另一半半签是否已经兑现）。
+
+- 纯领域引擎：`frontend/src/domain/credential.ts`（无 DOM / Vue 依赖，可直接单测）；
+  T7 题述剧本在 `frontend/src/domain/credential-scenario.ts`；
+  本机台账持久化在 `frontend/src/data/credential-store.ts`（localStorage 键
+  `patrol-notes:credential-ledger:v1`）；页面为 `src/views/CredentialExchangeView.vue`
+  与 `src/views/CredentialDetailView.vue`，状态动作集中在
+  `src/composables/useCredentialLedger.ts`。
+- 交换物是标准 JSON 归还文件（`format: tool-cabinet-return-credential`）：
+  库管导出「柜侧点验凭证」（role=`keeper` 的半签，可交给下一班下载），
+  借用人把手中签字打包（role=`borrower` 的半签）在柜侧离线导入；
+  页面支持多选文件导入、粘贴 JSON 导入、下载文件与台账备份。
+- 核销规则：两份半签必须 `toolCode`（同一把工具）与 `ticketId/loanId`（同一次借出）
+  同时匹配且均为 `valid`；任一签字 `revoked`（撤销 / 撤回）都不计入有效签字。
+  只有一方签字时催还待办保持「已收部分」并保留已收角色，绝不显示「已交清」；
+  另一轮借用的半签不能补齐本轮。
+- 幂等与续办：半签按编号 / 内容指纹去重，重复导入库管签字只认首次回执，
+  每张工具票至多一条核销记录，库存只加一次；多文件接收以批次暂存原文，
+  中断后可「继续未完成接收」，失败文件续办重试。
+- 发放闸门：把工具发给下一班前，`preIssueCheck` 核清锚定工具票的原次交回是否成立
+  （仅有一方 / 撤销签字迟到时阻断，库管可强制发放并留痕）；
+  已发出的借单可通过交接详情页 / `getLoanTrace` 追溯双方各自的有效签字与撤销旧签轨迹。
+- 工作台内置「T7 柜侧交割演练」，按题述顺序提供 7 个可点击步骤
+  （载入场景 → 库管先导入 → 已撤销借用人半签迟到 → 发放阻断 → 补传新签核销
+  （T7 库存 0→1、催还已交清）→ 重复导入不重复加库存 → 核验通过发放下一班 L2），
+  每一步都走真实的文件导入 / 核验引擎路径。
+
 ## 约定
 
 - 所有模块共享 `frontend/src/views/WorkbenchView.vue|tsx`，读写统一走

@@ -9,7 +9,7 @@
         <RouterLink to="/dashboard" class="nav-item nav-highlight">
           巡检看板
         </RouterLink>
-        <RouterLink v-for="item in navModules" :key="item.path" :to="item.path" class="nav-item">
+        <RouterLink v-for="item in navModules" :key="item.path" :to="item.path" class="nav-item" :class="{ 'nav-credential': item.path === '/credential' }" :data-testid="item.path === '/credential' ? 'nav-credential' : undefined">
           {{ item.label }}
         </RouterLink>
         <div class="nav-divider"></div>
@@ -53,6 +53,7 @@ const navModules = [
   { label: "清洁记录", path: "/clean" },
   { label: "备件核对", path: "/spare" },
   { label: "工具借还", path: "/tool" },
+  { label: "凭据交换", path: "/credential" },
   { label: "随手笔记", path: "/note" },
   { label: "离线草稿", path: "/draft" },
   { label: "日志复核", path: "/review" },
@@ -83,6 +84,15 @@ const statusText = computed(() => {
   background: rgba(37, 99, 235, 0.08);
   border-left: 3px solid #2563eb;
   font-weight: 600;
+}
+.nav-credential {
+  background: rgba(112, 140, 112, 0.18);
+  border-left: 3px solid #708c70;
+  font-weight: 700;
+}
+.nav-credential.router-link-active {
+  background: #dce9cc;
+  color: #163e32;
 }
 .nav-divider {
   height: 1px;
